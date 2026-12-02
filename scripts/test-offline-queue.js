@@ -120,10 +120,23 @@ async function runTests() {
   assert.strictEqual(parsedStored[0].gameName, 'Ball Catcher');
   console.log('✓ Test 7: MMKV storage persistence and serialization');
 
-  unsubscribe();
+  // Test 8: Reject invalid enqueue payloads and clear pending flush timer on reset
+  const invalidRes = offlineQueue.enqueue({ userId: null, gameName: '' });
+  assert.strictEqual(invalidRes.success, false, 'Enqueue without userId/gameName should fail');
+  offlineQueue.enqueue({
+    userId: 22,
+    gameName: 'Maze',
+    score: 10,
+    durationSeconds: 45,
+  });
+  assert.ok(offlineQueue.enqueueFlushTimer !== null, 'Enqueue should schedule deferred flush timer');
   offlineQueue.clearQueue();
+  assert.strictEqual(offlineQueue.enqueueFlushTimer, null, 'clearQueue should cancel pending flush timer');
+  console.log('✓ Test 8: Invalid enqueue rejection and pending timer cleanup on clear');
 
-  console.log('\n--- All 7 Offline Therapy Queue Tests Passed Successfully ---\n');
+  unsubscribe();
+
+  console.log('\n--- All 8 Offline Therapy Queue Tests Passed Successfully ---\n');
 }
 
 runTests().catch((err) => {

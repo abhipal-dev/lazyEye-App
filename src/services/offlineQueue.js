@@ -12,6 +12,7 @@ class OfflineSessionQueue {
     this.isSyncing = false;
     this.listeners = new Set();
     this.syncTimer = null;
+    this.enqueueFlushTimer = null;
     this.lastSyncAt = null;
     this.hydrate();
   }
@@ -89,6 +90,9 @@ class OfflineSessionQueue {
     };
 
     this.queue.unshift(sessionItem);
+    if (this.queue.length > MAX_QUEUE_SIZE) {
+      this.queue = this.queue.slice(0, MAX_QUEUE_SIZE);
+    }
     this.persist();
 
     try {
@@ -97,7 +101,11 @@ class OfflineSessionQueue {
       }
     } catch (e) {}
 
-    setTimeout(() => {
+    if (this.enqueueFlushTimer) {
+      clearTimeout(this.enqueueFlushTimer);
+    }
+    this.enqueueFlushTimer = setTimeout(() => {
+      this.enqueueFlushTimer = null;
       this.flush();
     }, 100);
 
@@ -194,6 +202,10 @@ class OfflineSessionQueue {
   }
 
   clearQueue() {
+    if (this.enqueueFlushTimer) {
+      clearTimeout(this.enqueueFlushTimer);
+      this.enqueueFlushTimer = null;
+    }
     this.queue = [];
     this.persist();
   }
