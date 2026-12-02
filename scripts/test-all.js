@@ -5,6 +5,7 @@ const path = require('path');
 const suites = [
   { name: 'Offline Queue Engine', script: 'scripts/test-offline-queue.js' },
   { name: 'Mobile Theme Engine', script: 'scripts/test-theme-engine.js' },
+  { name: 'Settings Handler', script: 'scripts/test-settings-handler.js' },
 ];
 
 console.log('========================================');
