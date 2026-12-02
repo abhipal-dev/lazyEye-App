@@ -107,7 +107,11 @@ class SettingsHandler {
   }
 
   setDailyGoal(minutes) {
-    MMKVStorage.set(SETTINGS_KEYS.DAILY_GOAL_MINS, Number(minutes) || 20);
+    const parsed = Number(minutes);
+    const safeMinutes = Number.isFinite(parsed) && parsed > 0
+      ? Math.min(240, Math.round(parsed))
+      : DEFAULT_SETTINGS.dailyGoalMins;
+    MMKVStorage.set(SETTINGS_KEYS.DAILY_GOAL_MINS, safeMinutes);
   }
 
   setSoundEnabled(enabled) {
@@ -127,8 +131,13 @@ class SettingsHandler {
   }
 
   setContrastCalibration(leftVal, rightVal) {
-    MMKVStorage.set(SETTINGS_KEYS.LEFT_EYE_CONTRAST, Number(leftVal));
-    MMKVStorage.set(SETTINGS_KEYS.RIGHT_EYE_CONTRAST, Number(rightVal));
+    const clampByte = (val, fallback) => {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.max(0, Math.min(255, Math.round(n)));
+    };
+    MMKVStorage.set(SETTINGS_KEYS.LEFT_EYE_CONTRAST, clampByte(leftVal, DEFAULT_SETTINGS.leftEyeContrast));
+    MMKVStorage.set(SETTINGS_KEYS.RIGHT_EYE_CONTRAST, clampByte(rightVal, DEFAULT_SETTINGS.rightEyeContrast));
   }
 
   setActiveTab(tabName) {
@@ -139,8 +148,7 @@ class SettingsHandler {
    * Reset all settings to default
    */
   resetToDefaults() {
-    Object.keys(DEFAULT_SETTINGS).forEach((key) => {
-      const storageKey = SETTINGS_KEYS[key.toUpperCase()] || `@lazyeye_pref_${key}`;
+    Object.values(SETTINGS_KEYS).forEach((storageKey) => {
       MMKVStorage.delete(storageKey);
     });
   }
